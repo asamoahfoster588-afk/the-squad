@@ -11,6 +11,13 @@ menuToggle.addEventListener("click", function () {
     }
 });
 
+navLinks.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+        navLinks.classList.remove("active");
+        menuToggle.innerHTML = "☰";
+    });
+});
+
 
 // Back to top button
 const topBtn = document.getElementById("topBtn");
