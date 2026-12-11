@@ -71,48 +71,61 @@ const heroImages = [
 
 let currentHeroIndex = 0;
 let heroTimer = null;
+let heroTransitionTimeout = null;
 
-function setHeroBackgrounds(index) {
-    if (!heroBackgroundCurrent || !heroBackgroundNext) return;
-
-    heroBackgroundCurrent.style.backgroundImage = `url('${heroImages[index]}')`;
-    heroBackgroundCurrent.classList.add("hero-background--current");
-    heroBackgroundCurrent.classList.remove("hero-background--next");
-
-    heroBackgroundNext.style.backgroundImage = `url('${heroImages[(index + 1) % heroImages.length]}')`;
-    heroBackgroundNext.classList.add("hero-background--next");
-    heroBackgroundNext.classList.remove("hero-background--current");
+function getHeroPosition(index) {
+    // Keep faces/heads cleanly framed on tighter portrait/group shots
+    if (index === 6 || index === 8) {
+        return "center 16%";
+    }
+    return "center 22%";
 }
 
-function showHeroSlide(index) {
+function applyHeroBackground(el, index) {
+    if (!el) return;
+    el.style.backgroundImage = `url('${heroImages[index]}')`;
+    el.style.backgroundPosition = getHeroPosition(index);
+}
+
+function showHeroSlide(targetIndex) {
     if (!heroBackgroundCurrent || !heroBackgroundNext) return;
 
-    const nextIndex = (index + 1) % heroImages.length;
-    heroBackgroundNext.style.backgroundImage = `url('${heroImages[nextIndex]}')`;
+    const nextIndex = ((targetIndex % heroImages.length) + heroImages.length) % heroImages.length;
+    if (nextIndex === currentHeroIndex) return;
+
+    if (heroTransitionTimeout) {
+        clearTimeout(heroTransitionTimeout);
+        heroTransitionTimeout = null;
+        applyHeroBackground(heroBackgroundCurrent, currentHeroIndex);
+        heroBackgroundCurrent.style.opacity = 1;
+        heroBackgroundNext.style.opacity = 0;
+    }
+
+    applyHeroBackground(heroBackgroundNext, nextIndex);
     heroBackgroundNext.style.opacity = 0;
 
     window.requestAnimationFrame(() => {
-        heroBackgroundCurrent.style.opacity = 0;
-        heroBackgroundNext.style.opacity = 1;
+        window.requestAnimationFrame(() => {
+            heroBackgroundCurrent.style.opacity = 0;
+            heroBackgroundNext.style.opacity = 1;
+        });
     });
 
     currentHeroIndex = nextIndex;
-    setTimeout(() => {
-        heroBackgroundCurrent.style.backgroundImage = `url('${heroImages[currentHeroIndex]}')`;
+    heroTransitionTimeout = setTimeout(() => {
+        applyHeroBackground(heroBackgroundCurrent, currentHeroIndex);
         heroBackgroundCurrent.style.opacity = 1;
         heroBackgroundNext.style.opacity = 0;
+        heroTransitionTimeout = null;
     }, 900);
 }
 
 function nextHeroSlide() {
-    showHeroSlide(currentHeroIndex);
+    showHeroSlide(currentHeroIndex + 1);
 }
 
 function prevHeroSlide() {
-    if (!heroBackgroundCurrent || !heroBackgroundNext) return;
-
-    currentHeroIndex = (currentHeroIndex - 1 + heroImages.length) % heroImages.length;
-    heroBackgroundCurrent.style.backgroundImage = `url('${heroImages[currentHeroIndex]}')`;
+    showHeroSlide(currentHeroIndex - 1);
 }
 
 function resetHeroTimer() {
@@ -123,7 +136,12 @@ function resetHeroTimer() {
 }
 
 if (hero && heroBackgroundCurrent && heroBackgroundNext) {
-    heroBackgroundCurrent.style.backgroundImage = `url('${heroImages[0]}')`;
+    heroImages.forEach((src) => {
+        const img = new Image();
+        img.src = src;
+    });
+
+    applyHeroBackground(heroBackgroundCurrent, 0);
     heroBackgroundCurrent.style.opacity = 1;
     heroBackgroundNext.style.opacity = 0;
 
